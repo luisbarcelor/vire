@@ -1,0 +1,19 @@
+# Local development only. These credentials are not used anywhere else.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: vire
+      POSTGRES_PASSWORD: vire
+      POSTGRES_DB: vire
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vire"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  db-data:

@@ -4,7 +4,7 @@
 
 Vire is a personal finance app for people and families, designed for your phone first.
 
-> **Status:** in planning. There is no demo yet.
+> **Status:** early development. The project structure is in place, but no features are built yet and there is no demo.
 
 ## What's coming first
 
@@ -19,9 +19,29 @@ Later versions will add savings goals and family groups. Progress is tracked in 
 
 ## Tech stack
 
-- **Backend:** ASP.NET Core (C#)
-- **Frontend:** React, as an installable PWA
-- **Database and hosting:** to be decided
+- **Backend:** ASP.NET Core on .NET 11 (C#)
+- **Frontend:** React with TypeScript and Vite, planned as an installable PWA
+- **Database:** PostgreSQL, with Entity Framework Core
+- **Hosting:** to be decided
+
+## Running it locally
+
+You need the .NET 11 SDK, Node.js 26 and Docker with Compose. Run each part in its own terminal, from the project root:
+
+```bash
+# Database (the API doesn't use it yet)
+docker compose up -d
+
+# API, at http://localhost:5043
+dotnet run --project api/Vire.Api
+
+# Web, at http://localhost:5173
+cd web
+npm install
+npm run dev
+```
+
+Run the tests with `dotnet test api/Vire.slnx` and, from `web`, `npm test`.
 
 ## Author
 

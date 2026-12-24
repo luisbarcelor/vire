@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Vire.Api.Tests/Vire.Api.Tests.csproj" />
+  <Project Path="Vire.Api/Vire.Api.csproj" />
+</Solution>
