@@ -21,10 +21,10 @@ Chosen but not added yet: Entity Framework Core for data access and ASP.NET Core
 From the project root:
 
 ```bash
-docker compose up -d                 # database
-dotnet run --project api/Vire.Api    # API on :5043
-dotnet test api/Vire.slnx            # API tests
-dotnet test api/Vire.slnx --filter HealthTests
+docker compose up -d                   # database
+dotnet run --project api/Vire.Api      # API on :5043
+dotnet test --solution api/Vire.slnx  # API tests
+dotnet test --solution api/Vire.slnx --filter-class "*.HealthTests"
 ```
 
 Production setup, locally at https://localhost:

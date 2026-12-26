@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
-      - run: dotnet test api/Vire.slnx
+      - run: dotnet test --solution api/Vire.slnx
 
   web:
     runs-on: ubuntu-latest

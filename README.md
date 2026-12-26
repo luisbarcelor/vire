@@ -41,7 +41,7 @@ npm install
 npm run dev
 ```
 
-Run the tests with `dotnet test api/Vire.slnx` and, from `web`, `npm test`.
+Run the tests with `dotnet test --solution api/Vire.slnx` and, from `web`, `npm test`.
 
 ### Production setup
 
