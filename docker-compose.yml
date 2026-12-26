@@ -1,7 +1,7 @@
 # Local development only. These credentials are not used anywhere else.
 services:
   db:
-    image: postgres:18
+    image: postgres:19
     environment:
       POSTGRES_USER: vire
       POSTGRES_PASSWORD: vire
