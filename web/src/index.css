@@ -95,6 +95,10 @@ button:disabled {
   gap: 0.5rem;
 }
 
+.password button {
+  flex: none;
+}
+
 .hint,
 .error p {
   margin: 0;
