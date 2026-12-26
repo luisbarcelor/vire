@@ -5,7 +5,7 @@ Mobile-first personal finance web app. This repo is public: never commit secrets
 ## Layout
 
 - `api/Vire.Api`: ASP.NET Core API on .NET 11. All routes start with `/api`.
-- `api/Vire.Api.Tests`: xUnit tests that call the API through `WebApplicationFactory`.
+- `api/Vire.Api.Tests`: xUnit tests that call the API through `WebApplicationFactory`, with a real PostgreSQL from Testcontainers. `ApiFixture` is shared, so each test creates its own accounts.
 - `web`: React, TypeScript and Vite. Tests use Vitest and Testing Library.
 - `docker-compose.yml`: PostgreSQL for local development only.
 - `compose.prod.yml`: the production setup. Settings come from `.env`; see `.env.example`.
@@ -14,7 +14,7 @@ Mobile-first personal finance web app. This repo is public: never commit secrets
 
 The web dev server sends `/api` calls to `http://localhost:5043`, so the web code uses relative URLs. In production Caddy does the same, and the API's port must stay unpublished because the API trusts forwarded headers from any sender.
 
-Chosen but not added yet: Entity Framework Core for data access and ASP.NET Core Identity for accounts.
+Data access uses Entity Framework Core and accounts use ASP.NET Core Identity. Map new endpoints on the `/api` group in `Program.cs`: its filter rejects cross-site requests, which the framework doesn't do for JSON.
 
 ## Commands
 
@@ -22,17 +22,26 @@ From the project root:
 
 ```bash
 docker compose up -d                   # database
+(cd api && dotnet tool restore && dotnet ef database update --project Vire.Api)
 dotnet run --project api/Vire.Api      # API on :5043
-dotnet test --solution api/Vire.slnx  # API tests
+dotnet test --solution api/Vire.slnx    # API tests
 dotnet test --solution api/Vire.slnx --filter-class "*.HealthTests"
 ```
+
+After changing the data model, from `api`, then review the generated file:
+
+```bash
+dotnet ef migrations add <Name> --project Vire.Api --output-dir Data/Migrations
+```
+
+In production the `migrate` service applies migrations before the API starts.
 
 Production setup, locally at https://localhost:
 
 ```bash
 docker build -t ghcr.io/luisbarcelor/vire-api:local api
 docker build -t ghcr.io/luisbarcelor/vire-web:local web
-DOMAIN=localhost IMAGE_TAG=local docker compose -f compose.prod.yml up -d
+DOMAIN=localhost IMAGE_TAG=local POSTGRES_PASSWORD=local SIGNUP_ENABLED=true docker compose -f compose.prod.yml up -d
 ```
 
 From `web`:
