@@ -1,0 +1,27 @@
+name: vire-prod
+
+services:
+  api:
+    image: ghcr.io/luisbarcelor/vire-api:${IMAGE_TAG:?Set IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      # Trusts forwarded headers from any sender: never publish this service's port.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+
+  web:
+    image: ghcr.io/luisbarcelor/vire-web:${IMAGE_TAG:?Set IMAGE_TAG}
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

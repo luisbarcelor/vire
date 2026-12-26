@@ -22,7 +22,7 @@ Later versions will add savings goals and family groups. Progress is tracked in 
 - **Backend:** ASP.NET Core on .NET 11 (C#)
 - **Frontend:** React with TypeScript and Vite, planned as an installable PWA
 - **Database:** PostgreSQL, with Entity Framework Core
-- **Hosting:** to be decided
+- **Hosting:** Docker Compose on a small Arm server, with Caddy for HTTPS
 
 ## Running it locally
 
@@ -42,6 +42,20 @@ npm run dev
 ```
 
 Run the tests with `dotnet test api/Vire.slnx` and, from `web`, `npm test`.
+
+### Production setup
+
+In production, Caddy serves the web app over HTTPS and sends `/api` calls to the API. To try it locally, with ports 80 and 443 free:
+
+```bash
+docker build -t ghcr.io/luisbarcelor/vire-api:local api
+docker build -t ghcr.io/luisbarcelor/vire-web:local web
+DOMAIN=localhost IMAGE_TAG=local docker compose -f compose.prod.yml up -d
+```
+
+Open https://localhost. The browser shows a warning because Caddy signs the local certificate itself. To stop it, run the last command with `down` instead of `up -d`.
+
+On every push to `main` that passes the checks, CI publishes both images to GitHub's container registry, tagged with the commit hash.
 
 ## Author
 

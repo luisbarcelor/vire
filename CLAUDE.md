@@ -8,9 +8,11 @@ Mobile-first personal finance web app. This repo is public: never commit secrets
 - `api/Vire.Api.Tests`: xUnit tests that call the API through `WebApplicationFactory`.
 - `web`: React, TypeScript and Vite. Tests use Vitest and Testing Library.
 - `docker-compose.yml`: PostgreSQL for local development only.
-- `.github/workflows/ci.yml`: the checks that run on every push to `main` and every pull request.
+- `compose.prod.yml`: the production setup. Settings come from `.env`; see `.env.example`.
+- `api/Dockerfile` and `web/Dockerfile`: the production images. The web image is Caddy with `web/Caddyfile` and the built React files.
+- `.github/workflows/ci.yml`: the checks that run on every push to `main` and every pull request. On `main` it then publishes both images to GHCR, tagged by commit.
 
-The web dev server sends `/api` calls to `http://localhost:5043`, so the web code uses relative URLs.
+The web dev server sends `/api` calls to `http://localhost:5043`, so the web code uses relative URLs. In production Caddy does the same, and the API's port must stay unpublished because the API trusts forwarded headers from any sender.
 
 Chosen but not added yet: Entity Framework Core for data access and ASP.NET Core Identity for accounts.
 
@@ -23,6 +25,14 @@ docker compose up -d                 # database
 dotnet run --project api/Vire.Api    # API on :5043
 dotnet test api/Vire.slnx            # API tests
 dotnet test api/Vire.slnx --filter HealthTests
+```
+
+Production setup, locally at https://localhost:
+
+```bash
+docker build -t ghcr.io/luisbarcelor/vire-api:local api
+docker build -t ghcr.io/luisbarcelor/vire-web:local web
+DOMAIN=localhost IMAGE_TAG=local docker compose -f compose.prod.yml up -d
 ```
 
 From `web`:
