@@ -8,7 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Vire")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Vire"))
+        .UseSnakeCaseNamingConvention());
 builder.AddAccounts();
 
 var app = builder.Build();
