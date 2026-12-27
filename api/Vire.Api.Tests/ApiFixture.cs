@@ -4,8 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using Vire.Api.Data;
+using Xunit.Sdk;
+using Xunit.v3;
 
 [assembly: AssemblyFixture(typeof(Vire.Api.Tests.ApiFixture))]
+// Test classes share one ApiFixture, and creating clients from it at the same time isn't safe.
+[assembly: Parallelization(Mode = ParallelMode.None)]
 
 namespace Vire.Api.Tests;
 
