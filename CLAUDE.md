@@ -63,6 +63,8 @@ Before committing, run the checks for the part you changed. CI runs the API test
 - Tick a criterion only after checking it in the running app.
 - Dependencies are written in the issue and also set as GitHub "blocked by" links. Keep both in step.
 - New issues follow `.github/ISSUE_TEMPLATE/deliverable.md`.
+- An issue too big for one reviewable pull request becomes an epic with sub-issues. Work on the sub-issues, and tick the epic's criterion when its sub-issue is done.
+- One sub-issue is one pull request. If it grows past about 15 files, not counting generated ones, split it.
 
 ## Conventions
 
