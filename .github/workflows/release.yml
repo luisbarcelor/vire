@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+  # To put an earlier version live again, run this on that version's tag.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ github.ref_name }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      packages: write
+    steps:
+      - name: Check the version number
+        run: |
+          if [[ ! $VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Run this on a version tag such as v0.1.0, not on $VERSION"
+            exit 1
+          fi
+      - name: Check that CI passed on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+            --branch main --event push --commit "$GITHUB_SHA" --status success \
+            --json databaseId --jq length)
+          if [[ $passed -eq 0 ]]; then
+            echo "::error::CI has not passed on main for commit $GITHUB_SHA"
+            exit 1
+          fi
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Add the version to the images built by CI
+        run: |
+          for app in api web; do
+            image=ghcr.io/luisbarcelor/vire-$app
+            docker buildx imagetools create --tag "$image:$VERSION" "$image:$GITHUB_SHA"
+          done
+
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+    steps:
+      - name: Put the version live
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          echo "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 "deploy@$DEPLOY_HOST" "$VERSION"
+      - name: Check that the live app responds
+        run: |
+          for path in /api/health /; do
+            curl --fail --silent --show-error --output /dev/null --max-time 10 \
+              --retry 12 --retry-delay 5 --retry-all-errors "https://$DEPLOY_HOST$path"
+          done
