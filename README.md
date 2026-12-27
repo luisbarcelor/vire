@@ -4,7 +4,7 @@
 
 Vire is a personal finance app for people and families, designed for your phone first.
 
-> **Status:** early development. The project structure is in place, but no features are built yet and there is no demo.
+> **Status:** early development. You can create an account, sign in and sign out. The money features are not built yet, and there is no public demo.
 
 ## What's coming first
 
@@ -22,6 +22,7 @@ Later versions will add savings goals and family groups. Progress is tracked in 
 - **Backend:** ASP.NET Core on .NET 11 (C#)
 - **Frontend:** React with TypeScript and Vite, planned as an installable PWA
 - **Database:** PostgreSQL, with Entity Framework Core
+- **Accounts:** ASP.NET Core Identity, with a secure cookie
 - **Hosting:** Docker Compose on a small Arm server, with Caddy for HTTPS
 
 ## Running it locally
@@ -29,8 +30,14 @@ Later versions will add savings goals and family groups. Progress is tracked in 
 You need the .NET 11 SDK, Node.js 26 and Docker with Compose. Run each part in its own terminal, from the project root:
 
 ```bash
-# Database (the API doesn't use it yet)
+# Database
 docker compose up -d
+
+# Create or update its tables: the first time, and after pulling new migrations
+cd api
+dotnet tool restore
+dotnet ef database update --project Vire.Api
+cd ..
 
 # API, at http://localhost:5043
 dotnet run --project api/Vire.Api
@@ -41,19 +48,19 @@ npm install
 npm run dev
 ```
 
-Run the tests with `dotnet test api/Vire.slnx` and, from `web`, `npm test`.
+Run the tests with `dotnet test --solution api/Vire.slnx` and, from `web`, `npm test`. The API tests start their own database, so Docker must be running.
 
 ### Production setup
 
-In production, Caddy serves the web app over HTTPS and sends `/api` calls to the API. To try it locally, with ports 80 and 443 free:
+In production, Caddy serves the web app over HTTPS and sends `/api` calls to the API. Database changes are applied before the API starts. To try it locally, with ports 80 and 443 free:
 
 ```bash
 docker build -t ghcr.io/luisbarcelor/vire-api:local api
 docker build -t ghcr.io/luisbarcelor/vire-web:local web
-DOMAIN=localhost IMAGE_TAG=local docker compose -f compose.prod.yml up -d
+DOMAIN=localhost IMAGE_TAG=local POSTGRES_PASSWORD=local SIGNUP_ENABLED=true docker compose -f compose.prod.yml up -d
 ```
 
-Open https://localhost. The browser shows a warning because Caddy signs the local certificate itself. To stop it, run the last command with `down` instead of `up -d`.
+Open https://localhost. The browser shows a warning because Caddy signs the local certificate itself. Sign-up is closed unless `SIGNUP_ENABLED` is `true`. To stop it, run the last command with `down` instead of `up -d`.
 
 On every push to `main` that passes the checks, CI publishes both images to GitHub's container registry, tagged with the commit hash.
 

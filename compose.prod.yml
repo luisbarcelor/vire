@@ -1,10 +1,45 @@
 name: vire-prod
 
+x-database-connection: &database-connection
+  ConnectionStrings__Vire: Host=db;Database=vire;Username=vire;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+
 services:
+  db:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vire
+      POSTGRES_DB: vire
+      # Only read when the volume is first created.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U vire -d vire"]
+      interval: 5s
+      retries: 10
+      start_period: 30s
+
+  # Updates the database structure, then exits. The API waits for it.
+  migrate:
+    image: ghcr.io/luisbarcelor/vire-api:${IMAGE_TAG:?Set IMAGE_TAG}
+    entrypoint: ["./migrate"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *database-connection
+
   api:
     image: ghcr.io/luisbarcelor/vire-api:${IMAGE_TAG:?Set IMAGE_TAG}
     restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     environment:
+      <<: *database-connection
+      Accounts__SignUpEnabled: ${SIGNUP_ENABLED:-false}
       # Trusts forwarded headers from any sender: never publish this service's port.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
 
@@ -23,5 +58,6 @@ services:
       - caddy-config:/config
 
 volumes:
+  db-data:
   caddy-data:
   caddy-config:
