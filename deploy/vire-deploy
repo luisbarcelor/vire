@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Puts a released version live: vire-deploy v0.1.0
+# Installed by hand on the server. A release doesn't update it.
+set -euo pipefail
+
+version=${1:-}
+if [[ ! $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Expected a version such as v0.1.0" >&2
+  exit 2
+fi
+
+cd /opt/vire
+
+exec 9>/run/lock/vire-deploy.lock
+if ! flock --wait 300 9; then
+  echo "Another deployment is still running" >&2
+  exit 1
+fi
+
+compose_file=$(mktemp /opt/vire/compose.XXXXXX.yml)
+trap 'rm -f "$compose_file"' EXIT
+curl --fail --silent --show-error --location --retry 3 --output "$compose_file" \
+  "https://raw.githubusercontent.com/luisbarcelor/vire/$version/compose.prod.yml"
+
+export IMAGE_TAG=$version
+docker compose --file "$compose_file" pull --quiet
+# On its own first: "up" stops the live app before migrating, so a failed migration would leave it down.
+docker compose --file "$compose_file" run --rm --no-TTY migrate
+docker compose --file "$compose_file" up --detach --remove-orphans
+
+# Keeps manual commands on the server working with the version that is live.
+install --mode 644 "$compose_file" compose.prod.yml
+sed --in-place "s/^IMAGE_TAG=.*/IMAGE_TAG=$version/" .env
+
+docker image prune --all --force

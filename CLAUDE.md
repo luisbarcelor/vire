@@ -11,6 +11,8 @@ Mobile-first personal finance web app. This repo is public: never commit secrets
 - `compose.prod.yml`: the production setup. Settings come from `.env`; see `.env.example`.
 - `api/Dockerfile` and `web/Dockerfile`: the production images. The web image is Caddy with `web/Caddyfile` and the built React files.
 - `.github/workflows/ci.yml`: the checks that run on every push to `main` and every pull request. On `main` it then publishes both images to GHCR, tagged by commit.
+- `.github/workflows/release.yml`: puts a version live when its GitHub release is published, or when run by hand on an earlier version's tag. It reuses the images from `ci.yml`.
+- `deploy/vire-deploy`: the script the release runs on the server. It uses the `compose.prod.yml` of that version. The server's copy of the script is installed by hand, and so are changes to the server's `.env`.
 
 The web dev server sends `/api` calls to `http://localhost:5043`, so the web code uses relative URLs. In production Caddy does the same, and the API's port must stay unpublished because the API trusts forwarded headers from any sender.
 
@@ -71,5 +73,6 @@ Before committing, run the checks for the part you changed. CI runs the API test
 - Code, issues, commits and docs are in English.
 - Commit messages start with a type: `feat:`, `fix:`, `docs:`, `chore:`, `ci:` or `test:`.
 - Money calculations need automated tests.
+- A migration must keep working with the previous version's code, because going back a version doesn't undo it. Removing or renaming a column takes two releases.
 - Every endpoint that returns user data needs a test showing that another account can't read or change it.
 - Update the README when setup, stack or project status changes.
