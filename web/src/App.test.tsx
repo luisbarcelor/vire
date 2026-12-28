@@ -3,13 +3,18 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 
-type Reply = { status?: number; body?: unknown } | 'offline'
+type Reply = { status?: number; body?: unknown } | 'offline' | 'stuck'
 
 let replies: Record<string, Reply>
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   const reply = replies[`${init?.method ?? 'GET'} ${url}`]
   if (!reply || reply === 'offline') {
     throw new TypeError('Failed to fetch')
+  }
+  if (reply === 'stuck') {
+    return new Promise<Response>((_, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal!.reason))
+    })
   }
   const { status = 200, body } = reply
   return new Response(body === undefined ? null : JSON.stringify(body), { status })
@@ -34,6 +39,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 async function fillAndSubmit(button: string) {
@@ -75,6 +81,19 @@ test('still shows the landing page when the API is down', async () => {
 
   expect(await screen.findByText('Work in progress')).toBeTruthy()
   expect(screen.queryByText("Can't reach Vire right now.")).toBeNull()
+})
+
+test('stops waiting for an API that never answers', async () => {
+  window.location.hash = ''
+  replies['GET /api/account'] = 'stuck'
+  const timeout = new AbortController()
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal)
+  render(<App />)
+  expect(screen.getByText('Loading…')).toBeTruthy()
+
+  timeout.abort()
+
+  expect(await screen.findByText('Work in progress')).toBeTruthy()
 })
 
 test('signs in, then signs out', async () => {
