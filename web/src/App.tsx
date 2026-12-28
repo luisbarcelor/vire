@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { type Account, getAccount, isSignUpOpen, signOut } from './account/account'
 import AccountForm from './account/AccountForm'
+import Landing from './Landing'
 
 type Session =
   | { status: 'loading' }
@@ -19,7 +20,13 @@ async function loadSession(): Promise<Session> {
   }
 }
 
+function subscribeToHash(onChange: () => void) {
+  window.addEventListener('hashchange', onChange)
+  return () => window.removeEventListener('hashchange', onChange)
+}
+
 function App() {
+  const atSignIn = useSyncExternalStore(subscribeToHash, () => window.location.hash === '#sign-in')
   const [session, setSession] = useState<Session>({ status: 'loading' })
 
   useEffect(() => {
@@ -40,27 +47,74 @@ function App() {
   }
 
   return (
-    <main>
-      <h1>Vire</h1>
-      {session.status === 'loading' && <p role="status">Loading…</p>}
-      {session.status === 'unavailable' && (
-        <>
+    <>
+      <header>
+        <a href="#" className="wordmark">
+          <img src="/favicon.svg" alt="" />
+          <span>Vire</span>
+        </a>
+        {(session.status === 'signed-out' || session.status === 'unavailable') && (
+          <a href={atSignIn ? '#' : '#sign-in'} className="button">
+            {atSignIn ? 'Back' : 'Sign in'}
+          </a>
+        )}
+      </header>
+      <Screen session={session} atSignIn={atSignIn} setSession={setSession} reload={reload} />
+      <footer>
+        <p>
+          Built by <a href="https://github.com/luisbarcelor">Luis Barceló</a>
+        </p>
+        <a href="https://github.com/luisbarcelor/vire">Source code on GitHub</a>
+      </footer>
+    </>
+  )
+}
+
+type ScreenProps = {
+  session: Session
+  atSignIn: boolean
+  setSession: (session: Session) => void
+  reload: () => void
+}
+
+function Screen({ session, atSignIn, setSession, reload }: ScreenProps) {
+  if (session.status === 'loading') {
+    return (
+      <main className="narrow">
+        <p role="status">Loading…</p>
+      </main>
+    )
+  }
+
+  if (session.status === 'signed-in') {
+    return (
+      <main className="narrow">
+        <Home account={session.account} onSignedOut={reload} />
+      </main>
+    )
+  }
+
+  if (!atSignIn) {
+    return <Landing signUpClosed={session.status === 'signed-out' && !session.signUpOpen} />
+  }
+
+  return (
+    <main className="narrow">
+      {session.status === 'unavailable' ? (
+        <div className="card">
           <p role="alert">Can't reach Vire right now.</p>
           <button type="button" onClick={reload}>
             Try again
           </button>
-        </>
-      )}
-      {session.status === 'signed-out' && (
-        <>
-          <p>Understand your money, save more and decide with peace of mind.</p>
+        </div>
+      ) : (
+        <div className="card">
           <AccountForm
             signUpOpen={session.signUpOpen}
             onSignedIn={(account) => setSession({ status: 'signed-in', account })}
           />
-        </>
+        </div>
       )}
-      {session.status === 'signed-in' && <Home account={session.account} onSignedOut={reload} />}
     </main>
   )
 }
@@ -79,10 +133,12 @@ function Home({ account, onSignedOut }: { account: Account; onSignedOut: () => v
   }
 
   return (
-    <>
+    <div className="card">
+      <h1>Welcome to Vire</h1>
       <p>
         Signed in as <strong>{account.email}</strong>
       </p>
+      <p className="muted">There's nothing to do here yet. The money features are still being built.</p>
       <button type="button" onClick={handleSignOut}>
         Sign out
       </button>
@@ -91,7 +147,7 @@ function Home({ account, onSignedOut }: { account: Account; onSignedOut: () => v
           You're still signed in. Check your connection and try again.
         </p>
       )}
-    </>
+    </div>
   )
 }
 
