@@ -17,7 +17,7 @@ function AccountForm({ signUpOpen, onSignedIn }: Props) {
 
   return (
     <>
-      <h2>{isSignUp ? 'Create your account' : 'Sign in'}</h2>
+      <h1>{isSignUp ? 'Create your account' : 'Sign in'}</h1>
       {/* The key gives each mode a fresh form, without the other one's errors. */}
       <Fields key={mode} isSignUp={isSignUp} onSignedIn={onSignedIn} />
       {isSignUp ? (

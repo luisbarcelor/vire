@@ -3,13 +3,18 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 
-type Reply = { status?: number; body?: unknown } | 'offline'
+type Reply = { status?: number; body?: unknown } | 'offline' | 'stuck'
 
 let replies: Record<string, Reply>
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
   const reply = replies[`${init?.method ?? 'GET'} ${url}`]
   if (!reply || reply === 'offline') {
     throw new TypeError('Failed to fetch')
+  }
+  if (reply === 'stuck') {
+    return new Promise<Response>((_, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal!.reason))
+    })
   }
   const { status = 200, body } = reply
   return new Response(body === undefined ? null : JSON.stringify(body), { status })
@@ -27,12 +32,14 @@ beforeEach(() => {
     'POST /api/account/sign-out': { status: 204 },
   }
   fetchMock.mockClear()
+  window.location.hash = '#sign-in'
   vi.stubGlobal('fetch', fetchMock)
 })
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 async function fillAndSubmit(button: string) {
@@ -40,6 +47,54 @@ async function fillAndSubmit(button: string) {
   await userEvent.type(screen.getByLabelText('Password'), password)
   await userEvent.click(screen.getByRole('button', { name: button }))
 }
+
+test('shows the landing page first and opens the sign-in form from it', async () => {
+  window.location.hash = ''
+  render(<App />)
+
+  expect(await screen.findByText('Work in progress')).toBeTruthy()
+  expect(screen.queryByLabelText('Email')).toBeNull()
+
+  await userEvent.click(screen.getByRole('link', { name: 'Sign in' }))
+  expect(await screen.findByLabelText('Email')).toBeTruthy()
+
+  await userEvent.click(screen.getByRole('link', { name: 'Back' }))
+  expect(await screen.findByText('Work in progress')).toBeTruthy()
+})
+
+test.each([
+  { open: true, notices: 0 },
+  { open: false, notices: 1 },
+])('says whether accounts are open (open: $open)', async ({ open, notices }) => {
+  window.location.hash = ''
+  replies['GET /api/account/sign-up'] = { body: { open } }
+  render(<App />)
+
+  await screen.findByText('Work in progress')
+  expect(screen.queryAllByText(/Accounts aren't open yet/)).toHaveLength(notices)
+})
+
+test('still shows the landing page when the API is down', async () => {
+  window.location.hash = ''
+  replies['GET /api/account'] = 'offline'
+  render(<App />)
+
+  expect(await screen.findByText('Work in progress')).toBeTruthy()
+  expect(screen.queryByText("Can't reach Vire right now.")).toBeNull()
+})
+
+test('stops waiting for an API that never answers', async () => {
+  window.location.hash = ''
+  replies['GET /api/account'] = 'stuck'
+  const timeout = new AbortController()
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal)
+  render(<App />)
+  expect(screen.getByText('Loading…')).toBeTruthy()
+
+  timeout.abort()
+
+  expect(await screen.findByText('Work in progress')).toBeTruthy()
+})
 
 test('signs in, then signs out', async () => {
   render(<App />)
