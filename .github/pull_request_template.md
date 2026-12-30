@@ -1,5 +1,5 @@
 Part of #N.
-<!-- Not "Closes": issues are closed once checked in the live app.
+<!-- Not "Closes": issues are closed by hand, once merged and with every criterion ticked.
      Say if another pull request must be merged first. Delete if there is no issue. -->
 
 ## Why
@@ -15,9 +15,12 @@ Part of #N.
 <!-- Otherwise: the migration and whether the previous version's code still works with it,
      and new settings by name, never their values. -->
 
+**To check live:** none
+<!-- Otherwise: only what can't be tested before a release, such as real inboxes or phones. -->
+
 ## Testing
 
-<!-- What the new tests cover, what was checked by hand, and what can only be checked once released. -->
+<!-- What the new tests cover and what was checked by hand. -->
 - …
 
 <!-- Optional sections: delete the ones that don't apply. -->

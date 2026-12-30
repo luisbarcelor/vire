@@ -74,8 +74,9 @@ Open https://localhost. The browser shows a warning because Caddy signs the loca
 On every push to `main` that passes the checks, CI publishes both images to GitHub's container registry, tagged with the commit hash. This doesn't change the live app. To put a version live:
 
 1. Wait for CI to pass on `main`.
-2. Publish a GitHub release with a new tag such as `v0.1.0`, on the website or with `gh release create v0.1.0 --target main --generate-notes`.
+2. Publish a GitHub release with a new tag such as `v0.1.0`, on the website or with `gh release create v0.1.0 --target main --generate-notes`. Add the "To check live" lines of its pull requests to the notes.
 3. Follow the **Release** workflow in GitHub Actions. It passes once that version is live and responds.
+4. Try the live checks from the notes. If one fails, open an issue.
 
 The workflow only accepts commits whose checks passed on `main`, and it reuses the images CI built for them. If CI was still running, re-run the failed job when it finishes.
 

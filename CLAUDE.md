@@ -65,7 +65,9 @@ Before committing, run the checks for the part you changed. CI runs the API test
 
 - Work is tracked in GitHub Issues. `VIRE-N` is issue `#N`.
 - Read the issue first. Its acceptance criteria define what is done, and "Not in scope" is a real limit.
-- Tick a criterion only after checking it in the running app.
+- Tick a criterion only after checking it in the running app, locally or with the production setup. Close the issue once it is merged and every criterion is ticked, without waiting for a release.
+- Write criteria that can be checked before a release. Only work on production itself, such as domains, deployments or email delivery, has criteria that need the live app.
+- What can't be tested before a release goes in the pull request's "To check live" line, and from there to the notes of the GitHub release. If something fails live, open a new issue.
 - Dependencies are written in the issue and also set as GitHub "blocked by" links. Keep both in step.
 - New issues follow `.github/ISSUE_TEMPLATE/deliverable.md`.
 - An issue too big for one reviewable pull request becomes an epic with sub-issues. Work on the sub-issues, and tick the epic's criterion when its sub-issue is done.
