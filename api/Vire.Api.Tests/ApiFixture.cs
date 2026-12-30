@@ -20,6 +20,8 @@ namespace Vire.Api.Tests;
 /// Each test uses its own accounts and addresses.</summary>
 public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string SiteUrl = "https://vire.example.com";
+
     private const ushort SmtpPort = 1025;
     private const ushort InboxPort = 8025;
 
@@ -58,6 +60,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Accounts:AttemptsPerMinute", "10000");
         builder.UseSetting("Email:Host", mail.Hostname);
         builder.UseSetting("Email:Port", mail.GetMappedPublicPort(SmtpPort).ToString());
+        builder.UseSetting("Email:SiteUrl", SiteUrl);
     }
 
     public override async ValueTask DisposeAsync()

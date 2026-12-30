@@ -2,16 +2,28 @@ using System.Net;
 
 namespace Vire.Api.Emails;
 
+public sealed record EmailLink(string Label, Uri Address);
+
 /// <summary>An email in Vire's design. All values are plain text.</summary>
 public sealed record Email(string Subject, string Title, params IReadOnlyList<string> Paragraphs)
 {
-    public string ToText() => string.Join("\n\n", [Title, .. Paragraphs, "Vire"]) + "\n";
+    /// <summary>Shown as a button after the paragraphs.</summary>
+    public EmailLink? Link { get; init; }
+
+    public string ToText()
+    {
+        string[] link = Link is null ? [] : [$"{Link.Label}:\n{Link.Address.AbsoluteUri}"];
+
+        return string.Join("\n\n", [Title, .. Paragraphs, .. link, "Vire"]) + "\n";
+    }
 
     // Email apps ignore most modern CSS, so the layout is a table and the styles are inline.
     public string ToHtml()
     {
         var paragraphs = string.Concat(Paragraphs.Select(paragraph =>
             $"""<p style="margin:16px 0 0">{WebUtility.HtmlEncode(paragraph)}</p>"""));
+        var button = Link is null ? "" :
+            $"""<p style="margin:24px 0 0"><a href="{WebUtility.HtmlEncode(Link.Address.AbsoluteUri)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#157f1f;color:#fcfaf9;font-weight:600;text-decoration:none">{WebUtility.HtmlEncode(Link.Label)}</a></p>""";
 
         return $"""
             <!doctype html>
@@ -33,6 +45,7 @@ public sealed record Email(string Subject, string Title, params IReadOnlyList<st
                         <td style="padding:24px;border:1px solid #fedc97;border-radius:16px;background:#ffffff;overflow-wrap:anywhere">
                           <h1 style="margin:0;font-family:Georgia,serif;font-size:24px;font-weight:600;line-height:1.25">{WebUtility.HtmlEncode(Title)}</h1>
                           {paragraphs}
+                          {button}
                         </td>
                       </tr>
                     </table>

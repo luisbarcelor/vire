@@ -29,6 +29,7 @@ public static class AccountEndpoints
         account.MapPost("/sign-up", SignUp).RequireRateLimiting(AccountServices.AttemptsPolicy);
         account.MapPost("/sign-in", SignIn).RequireRateLimiting(AccountServices.AttemptsPolicy);
         account.MapPost("/sign-out", SignOut);
+        account.MapPasswordReset();
     }
 
     private static async Task<Results<Ok<AccountResponse>, UnauthorizedHttpResult>> GetAccount(
@@ -53,7 +54,7 @@ public static class AccountEndpoints
         var email = credentials.Email?.Trim() ?? "";
         var password = credentials.Password ?? "";
 
-        if (email.Length > MaximumEmailLength || !new EmailAddressAttribute().IsValid(email))
+        if (!IsEmail(email))
         {
             return Invalid("email", "Enter a valid email address.");
         }
@@ -120,6 +121,9 @@ public static class AccountEndpoints
         return TypedResults.NoContent();
     }
 
-    private static ValidationProblem Invalid(string field, params string[] messages) =>
+    internal static bool IsEmail(string email) =>
+        email.Length <= MaximumEmailLength && new EmailAddressAttribute().IsValid(email);
+
+    internal static ValidationProblem Invalid(string field, params string[] messages) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = messages });
 }
