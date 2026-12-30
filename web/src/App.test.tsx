@@ -1,45 +1,13 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
+import { account, fakeApi, password, replies, sentTo } from './fakeApi'
 
-type Reply = { status?: number; body?: unknown } | 'offline' | 'stuck'
-
-let replies: Record<string, Reply>
-const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-  const reply = replies[`${init?.method ?? 'GET'} ${url}`]
-  if (!reply || reply === 'offline') {
-    throw new TypeError('Failed to fetch')
-  }
-  if (reply === 'stuck') {
-    return new Promise<Response>((_, reject) => {
-      init?.signal?.addEventListener('abort', () => reject(init.signal!.reason))
-    })
-  }
-  const { status = 200, body } = reply
-  return new Response(body === undefined ? null : JSON.stringify(body), { status })
-})
-
-const account = { email: 'ana@example.com' }
-const password = 'correct horse battery'
+fakeApi()
 
 beforeEach(() => {
-  replies = {
-    'GET /api/account': { status: 401 },
-    'GET /api/account/sign-up': { body: { open: true } },
-    'POST /api/account/sign-up': { body: account },
-    'POST /api/account/sign-in': { body: account },
-    'POST /api/account/sign-out': { status: 204 },
-  }
-  fetchMock.mockClear()
   window.location.hash = '#sign-in'
-  vi.stubGlobal('fetch', fetchMock)
-})
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
 })
 
 async function fillAndSubmit(button: string) {
@@ -101,8 +69,7 @@ test('signs in, then signs out', async () => {
   await fillAndSubmit('Sign in')
 
   expect(await screen.findByText(account.email)).toBeTruthy()
-  const [, request] = fetchMock.mock.calls.find(([url]) => url === '/api/account/sign-in')!
-  expect(JSON.parse(request!.body as string)).toEqual({ email: account.email, password })
+  expect(sentTo('/api/account/sign-in')).toEqual([{ email: account.email, password }])
 
   await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 

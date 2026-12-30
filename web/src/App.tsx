@@ -1,6 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { type Account, getAccount, isSignUpOpen, signOut } from './account/account'
 import AccountForm from './account/AccountForm'
+import ForgotPassword from './account/ForgotPassword'
+import ResetPassword from './account/ResetPassword'
 import Landing from './Landing'
 
 type Session =
@@ -26,7 +28,8 @@ function subscribeToHash(onChange: () => void) {
 }
 
 function App() {
-  const atSignIn = useSyncExternalStore(subscribeToHash, () => window.location.hash === '#sign-in')
+  const hash = useSyncExternalStore(subscribeToHash, () => window.location.hash)
+  const page = hash.split('?')[0]
   const [session, setSession] = useState<Session>({ status: 'loading' })
 
   useEffect(() => {
@@ -54,12 +57,10 @@ function App() {
           <span>Vire</span>
         </a>
         {(session.status === 'signed-out' || session.status === 'unavailable') && (
-          <a href={atSignIn ? '#' : '#sign-in'} className="button">
-            {atSignIn ? 'Back' : 'Sign in'}
-          </a>
+          <HeaderLink page={page} />
         )}
       </header>
-      <Screen session={session} atSignIn={atSignIn} setSession={setSession} reload={reload} />
+      <Screen session={session} hash={hash} setSession={setSession} reload={reload} />
       <footer>
         <p>
           Built by <a href="https://github.com/luisbarcelor">Luis Barceló</a>
@@ -70,14 +71,46 @@ function App() {
   )
 }
 
+function HeaderLink({ page }: { page: string }) {
+  const isAccountPage = ['#sign-in', '#forgot-password', '#reset-password'].includes(page)
+
+  if (!isAccountPage) {
+    return (
+      <a href="#sign-in" className="button">
+        Sign in
+      </a>
+    )
+  }
+
+  return (
+    <a href={page === '#forgot-password' ? '#sign-in' : '#'} className="button">
+      Back
+    </a>
+  )
+}
+
 type ScreenProps = {
   session: Session
-  atSignIn: boolean
+  hash: string
   setSession: (session: Session) => void
   reload: () => void
 }
 
-function Screen({ session, atSignIn, setSession, reload }: ScreenProps) {
+function Screen({ session, hash, setSession, reload }: ScreenProps) {
+  const [page, values = ''] = hash.split('?')
+
+  // Before looking at the session, because an emailed link must also work while signed in.
+  if (page === '#reset-password') {
+    return (
+      <main className="narrow">
+        <div className="card">
+          {/* The key gives each link a fresh form. */}
+          <ResetPassword key={hash} linkValues={values} onReset={reload} />
+        </div>
+      </main>
+    )
+  }
+
   if (session.status === 'loading') {
     return (
       <main className="narrow">
@@ -94,7 +127,7 @@ function Screen({ session, atSignIn, setSession, reload }: ScreenProps) {
     )
   }
 
-  if (!atSignIn) {
+  if (page !== '#sign-in' && page !== '#forgot-password') {
     return <Landing signUpClosed={session.status === 'signed-out' && !session.signUpOpen} />
   }
 
@@ -109,10 +142,14 @@ function Screen({ session, atSignIn, setSession, reload }: ScreenProps) {
         </div>
       ) : (
         <div className="card">
-          <AccountForm
-            signUpOpen={session.signUpOpen}
-            onSignedIn={(account) => setSession({ status: 'signed-in', account })}
-          />
+          {page === '#forgot-password' ? (
+            <ForgotPassword />
+          ) : (
+            <AccountForm
+              signUpOpen={session.signUpOpen}
+              onSignedIn={(account) => setSession({ status: 'signed-in', account })}
+            />
+          )}
         </div>
       )}
     </main>

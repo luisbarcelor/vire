@@ -23,3 +23,8 @@ export const signIn = (email: string, password: string) =>
   api<Account>('/account/sign-in', 'POST', { email, password })
 
 export const signOut = () => api<void>('/account/sign-out', 'POST')
+
+export const forgotPassword = (email: string) => api<void>('/account/forgot-password', 'POST', { email })
+
+export const resetPassword = (email: string, token: string, password: string) =>
+  api<void>('/account/reset-password', 'POST', { email, token, password })
