@@ -44,6 +44,19 @@ public sealed class EmailTests(ApiFixture api) : IDisposable
     }
 
     [Fact]
+    public async Task Link_is_a_button_and_a_readable_address()
+    {
+        var address = new Uri("https://vire.example.com/#page?a=1&b=2%2B3");
+
+        await SendAsync(new Email("A subject", "A title", "A paragraph.") { Link = new EmailLink("Open <it>", address) });
+
+        var received = await inbox.SingleAsync(recipient);
+        Assert.Contains("href=\"https://vire.example.com/#page?a=1&amp;b=2%2B3\"", received.Html);
+        Assert.Contains(">Open &lt;it&gt;</a>", received.Html);
+        Assert.Contains("Open <it>:\nhttps://vire.example.com/#page?a=1&b=2%2B3\n", received.Text.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
     public async Task Sending_fails_without_a_mail_server()
     {
         await Assert.ThrowsAnyAsync<Exception>(() =>

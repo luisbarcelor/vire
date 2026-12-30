@@ -20,4 +20,7 @@ public class EmailOptions
 
     /// <summary>The address that emails are sent from.</summary>
     public string From { get; set; } = "";
+
+    /// <summary>Where the links in emails lead. A setting, because a request can claim any address.</summary>
+    public Uri? SiteUrl { get; set; }
 }

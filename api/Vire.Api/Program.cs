@@ -12,7 +12,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Vire"))
         .UseSnakeCaseNamingConvention());
 builder.AddAccounts();
-builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection(EmailOptions.Section));
+builder.Services.AddOptions<EmailOptions>()
+    .Bind(builder.Configuration.GetSection(EmailOptions.Section))
+    .Validate(options => options.SiteUrl is { IsAbsoluteUri: true }, "Email:SiteUrl must be one complete address.")
+    .ValidateOnStart();
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 
 var app = builder.Build();

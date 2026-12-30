@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Http.Json;
 
 namespace Vire.Api.Tests.Emails;
@@ -5,20 +6,43 @@ namespace Vire.Api.Tests.Emails;
 /// <summary>Reads the emails that the test mail server received.</summary>
 public sealed class Inbox(Uri server) : IDisposable
 {
+    private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(10);
+
     private readonly HttpClient client = new() { BaseAddress = server };
 
-    /// <summary>The only email sent to an address. Fails if there are none or several.</summary>
-    public async Task<ReceivedEmail> SingleAsync(string address)
-    {
-        var token = TestContext.Current.CancellationToken;
-        var query = Uri.EscapeDataString($"to:\"{address}\"");
-        var results = await client.GetFromJsonAsync<SearchResults>($"/api/v1/search?query={query}", token);
-        var found = Assert.Single(results!.Messages);
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-        return (await client.GetFromJsonAsync<ReceivedEmail>($"/api/v1/message/{found.Id}", token))!;
+    /// <summary>The only email sent to an address. Fails if none arrives or there are several.</summary>
+    public async Task<ReceivedEmail> SingleAsync(string address) => Assert.Single(await WaitForAsync(address, 1));
+
+    /// <summary>Every email sent to an address, once at least this many have arrived.</summary>
+    public async Task<ReceivedEmail[]> WaitForAsync(string address, int count)
+    {
+        var waiting = Stopwatch.StartNew();
+        var found = await FindAsync(address);
+
+        while (found.Length < count)
+        {
+            Assert.True(waiting.Elapsed < TimeLimit, $"Expected {count} emails but {found.Length} arrived.");
+            await Task.Delay(50, Cancel);
+            found = await FindAsync(address);
+        }
+
+        return await Task.WhenAll(found.Select(async email =>
+            (await client.GetFromJsonAsync<ReceivedEmail>($"/api/v1/message/{email.Id}", Cancel))!));
     }
 
+    /// <summary>How many emails to an address have arrived until now.</summary>
+    public async Task<int> CountAsync(string address) => (await FindAsync(address)).Length;
+
     public void Dispose() => client.Dispose();
+
+    private async Task<FoundEmail[]> FindAsync(string address)
+    {
+        var query = Uri.EscapeDataString($"to:\"{address}\"");
+
+        return (await client.GetFromJsonAsync<SearchResults>($"/api/v1/search?query={query}", Cancel))!.Messages;
+    }
 
     private sealed record SearchResults(FoundEmail[] Messages);
 

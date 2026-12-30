@@ -20,6 +20,12 @@ public sealed class AccountClient(HttpClient http)
     public Task<HttpResponseMessage> SignIn(string email, string password = Password) =>
         http.PostAsJsonAsync("/api/account/sign-in", new Credentials(email, password), Cancel);
 
+    public Task<HttpResponseMessage> ForgotPassword(string? email) =>
+        http.PostAsJsonAsync("/api/account/forgot-password", new ForgottenPassword(email), Cancel);
+
+    public Task<HttpResponseMessage> ResetPassword(string? email, string? token, string? password) =>
+        http.PostAsJsonAsync("/api/account/reset-password", new NewPassword(email, token, password), Cancel);
+
     public Task<HttpResponseMessage> SignOut() => http.PostAsync("/api/account/sign-out", null, Cancel);
 
     public Task<HttpResponseMessage> Send(HttpRequestMessage request) => http.SendAsync(request, Cancel);

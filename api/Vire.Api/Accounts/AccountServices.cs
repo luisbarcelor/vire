@@ -38,7 +38,15 @@ public static class AccountServices
             })
             .AddPasswordValidator<GuessablePasswordValidator>()
             .AddEntityFrameworkStores<AppDbContext>()
-            .AddSignInManager();
+            .AddSignInManager()
+            .AddTokenProvider<DataProtectorTokenProvider<AppUser>>(TokenOptions.DefaultProvider);
+
+        services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(1));
+        // Checked on every request, so that a password reset signs out every device at once and not within 30 minutes.
+        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero);
+
+        services.AddSingleton<PasswordResetEmails>();
+        services.AddHostedService(provider => provider.GetRequiredService<PasswordResetEmails>());
 
         // OWASP's recommendation for PBKDF2 with SHA-512, which is what Identity uses.
         services.Configure<PasswordHasherOptions>(options => options.IterationCount = 220_000);

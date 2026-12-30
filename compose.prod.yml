@@ -45,6 +45,7 @@ services:
       Email__UserName: resend
       Email__Password: ${RESEND_API_KEY:?Set RESEND_API_KEY}
       Email__From: ${EMAIL_FROM:?Set EMAIL_FROM}
+      Email__SiteUrl: https://${DOMAIN:?Set DOMAIN}
       # Trusts forwarded headers from any sender: never publish this service's port.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
 
