@@ -40,6 +40,11 @@ services:
     environment:
       <<: *database-connection
       Accounts__SignUpEnabled: ${SIGNUP_ENABLED:-false}
+      Email__Host: smtp.resend.com
+      Email__Port: "465"
+      Email__UserName: resend
+      Email__Password: ${RESEND_API_KEY:?Set RESEND_API_KEY}
+      Email__From: ${EMAIL_FROM:?Set EMAIL_FROM}
       # Trusts forwarded headers from any sender: never publish this service's port.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
 
