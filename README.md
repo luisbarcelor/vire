@@ -23,6 +23,7 @@ Later versions will add savings goals and family groups. Progress is tracked in 
 - **Frontend:** React with TypeScript and Vite, planned as an installable PWA
 - **Database:** PostgreSQL, with Entity Framework Core
 - **Accounts:** ASP.NET Core Identity, with a secure cookie
+- **Emails:** sent over SMTP with MailKit, through Resend in production and Mailpit in development
 - **Hosting:** Docker Compose on a small Arm server, with Caddy for HTTPS
 
 ## Running it locally
@@ -30,7 +31,7 @@ Later versions will add savings goals and family groups. Progress is tracked in 
 You need the .NET 11 SDK, Node.js 26 and Docker with Compose. Run each part in its own terminal, from the project root:
 
 ```bash
-# Database
+# Database, and a mail server for development
 docker compose up -d
 
 # Create or update its tables: the first time, and after pulling new migrations
@@ -48,7 +49,13 @@ npm install
 npm run dev
 ```
 
-Run the tests with `dotnet test --solution api/Vire.slnx` and, from `web`, `npm test`. The API tests start their own database, so Docker must be running.
+Emails sent in development are never delivered. Read them at http://localhost:8025. To send one:
+
+```bash
+dotnet run --project api/Vire.Api -- send-test-email me@example.com
+```
+
+Run the tests with `dotnet test --solution api/Vire.slnx` and, from `web`, `npm test`. The API tests start their own database and mail server, so Docker must be running.
 
 ### Production setup
 
@@ -57,10 +64,10 @@ In production, Caddy serves the web app over HTTPS and sends `/api` calls to the
 ```bash
 docker build -t ghcr.io/luisbarcelor/vire-api:local api
 docker build -t ghcr.io/luisbarcelor/vire-web:local web
-DOMAIN=localhost IMAGE_TAG=local POSTGRES_PASSWORD=local SIGNUP_ENABLED=true docker compose -f compose.prod.yml up -d
+DOMAIN=localhost IMAGE_TAG=local POSTGRES_PASSWORD=local SIGNUP_ENABLED=true RESEND_API_KEY=local EMAIL_FROM=hello@vire.example.com docker compose -f compose.prod.yml up -d
 ```
 
-Open https://localhost. The browser shows a warning because Caddy signs the local certificate itself. Sign-up is closed unless `SIGNUP_ENABLED` is `true`. To stop it, run the last command with `down` instead of `up -d`.
+Open https://localhost. The browser shows a warning because Caddy signs the local certificate itself. Sign-up is closed unless `SIGNUP_ENABLED` is `true`, and sending emails needs a real Resend key. To stop it, run the last command with `down` instead of `up -d`.
 
 ### Releasing a version
 
