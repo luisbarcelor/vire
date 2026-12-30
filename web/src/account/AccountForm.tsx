@@ -1,15 +1,12 @@
-import { useActionState, useId, useState } from 'react'
-import { ApiError, type FieldErrors } from '../api'
+import { useState } from 'react'
 import { type Account, signIn, signUp } from './account'
+import { EmailField, Errors, PasswordField } from './fields'
+import { useSubmit } from './useSubmit'
 
 type Props = {
   signUpOpen: boolean
   onSignedIn: (account: Account) => void
 }
-
-type FormError = { message?: string; fields: FieldErrors }
-
-const noError: FormError = { fields: {} }
 
 function AccountForm({ signUpOpen, onSignedIn }: Props) {
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in')
@@ -20,6 +17,13 @@ function AccountForm({ signUpOpen, onSignedIn }: Props) {
       <h1>{isSignUp ? 'Create your account' : 'Sign in'}</h1>
       {/* The key gives each mode a fresh form, without the other one's errors. */}
       <Fields key={mode} isSignUp={isSignUp} onSignedIn={onSignedIn} />
+      {!isSignUp && (
+        <p>
+          <a href="#forgot-password" className="link">
+            Forgot your password?
+          </a>
+        </p>
+      )}
       {isSignUp ? (
         <p>
           Already have an account?{' '}
@@ -42,94 +46,23 @@ function AccountForm({ signUpOpen, onSignedIn }: Props) {
 }
 
 function Fields({ isSignUp, onSignedIn }: { isSignUp: boolean; onSignedIn: Props['onSignedIn'] }) {
-  const id = useId()
   // Controlled, because React clears uncontrolled fields after every submission, even a rejected one.
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-
-  const [error, submit, isPending] = useActionState(async (): Promise<FormError> => {
-    try {
-      onSignedIn(await (isSignUp ? signUp : signIn)(email, password))
-      return noError
-    } catch (e) {
-      if (!(e instanceof ApiError)) {
-        throw e
-      }
-      const hasFields = Object.keys(e.fields).length > 0
-      return { message: hasFields ? undefined : e.message, fields: e.fields }
-    }
-  }, noError)
-
-  const emailErrors = error.fields.email ?? []
-  const passwordErrors = error.fields.password ?? []
+  const { error, submit, isPending } = useSubmit(async () => {
+    onSignedIn(await (isSignUp ? signUp : signIn)(email, password))
+  })
 
   return (
     <form action={submit}>
-      <div className="field">
-        <label htmlFor={`${id}-email`}>Email</label>
-        <input
-          id={`${id}-email`}
-          name="email"
-          type="email"
-          autoComplete="username"
-          required
-          maxLength={254}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          aria-invalid={emailErrors.length > 0}
-          aria-describedby={`${id}-email-error`}
-        />
-        <Errors id={`${id}-email-error`} messages={emailErrors} />
-      </div>
-
-      <div className="field">
-        <label htmlFor={`${id}-password`}>Password</label>
-        <div className="password">
-          <input
-            id={`${id}-password`}
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete={isSignUp ? 'new-password' : 'current-password'}
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            minLength={isSignUp ? 15 : undefined}
-            maxLength={128}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            aria-invalid={passwordErrors.length > 0}
-            aria-describedby={`${id}-password-hint ${id}-password-error`}
-          />
-          <button type="button" aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>
-            {showPassword ? 'Hide' : 'Show'}
-          </button>
-        </div>
-        {isSignUp && (
-          <p id={`${id}-password-hint`} className="hint">
-            At least 15 characters. A few unrelated words work well, and spaces are fine.
-          </p>
-        )}
-        <Errors id={`${id}-password-error`} messages={passwordErrors} />
-      </div>
-
+      <EmailField value={email} onChange={setEmail} errors={error.fields.email} />
+      <PasswordField value={password} onChange={setPassword} errors={error.fields.password} isNew={isSignUp} />
       <Errors messages={error.message ? [error.message] : []} />
 
       <button type="submit" className="primary" disabled={isPending}>
         {isPending ? 'One moment…' : isSignUp ? 'Create account' : 'Sign in'}
       </button>
     </form>
-  )
-}
-
-/** Always present, so that screen readers announce messages when they appear. */
-function Errors({ id, messages }: { id?: string; messages: string[] }) {
-  return (
-    <div id={id} className="error" role="alert">
-      {messages.map((message) => (
-        <p key={message}>{message}</p>
-      ))}
-    </div>
   )
 }
 
