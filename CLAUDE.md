@@ -75,6 +75,7 @@ Before committing, run the checks for the part you changed. CI runs the API test
 
 - Code, issues, commits and docs are in English.
 - Commit messages start with a type: `feat:`, `fix:`, `docs:`, `chore:`, `ci:` or `test:`.
+- Pull requests follow `.github/pull_request_template.md`. Delete the optional sections that don't apply.
 - Money calculations need automated tests.
 - A migration must keep working with the previous version's code, because going back a version doesn't undo it. Removing or renaming a column takes two releases.
 - Every endpoint that returns user data needs a test showing that another account can't read or change it.
