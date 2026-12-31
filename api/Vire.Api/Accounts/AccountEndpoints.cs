@@ -23,6 +23,7 @@ public static partial class AccountEndpoints
         account.MapPost("/sign-out", SignOut);
         account.MapSignUp();
         account.MapPasswordReset();
+        account.MapAccountDeletion();
     }
 
     private static async Task<Results<Ok<AccountResponse>, UnauthorizedHttpResult>> GetAccount(
