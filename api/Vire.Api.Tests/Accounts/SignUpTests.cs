@@ -97,12 +97,30 @@ public sealed class SignUpTests(ApiFixture api) : IDisposable
     [InlineData(null)]
     [InlineData("")]
     [InlineData("not-an-email")]
+    [InlineData("Ana <ana@example.com>")]
+    [InlineData("ana(home)@example.com")]
+    [InlineData("\"ana\"@example.com")]
+    [InlineData("ana @example.com")]
+    [InlineData("ana@example.com.")]
+    [InlineData("ana@example.com,eva@example.com")]
+    [InlineData("eva,ana@example.com")]
     public async Task Rejects_invalid_email(string? email)
     {
         var response = await api.NewClient().SignUp(email);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("\"email\"", await response.Content.ReadAsStringAsync(Cancel));
+    }
+
+    [Theory]
+    [InlineData("ana+vire@example.com")]
+    [InlineData("o'neil.ana_1@mail.example.co.uk")]
+    [InlineData("  ana@xn--espaa-rta.example  ")]
+    public async Task Accepts_plain_addresses(string email)
+    {
+        var response = await api.NewClient().SignUp(email);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
     [Fact]

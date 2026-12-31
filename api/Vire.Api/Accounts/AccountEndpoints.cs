@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Vire.Api.Data;
@@ -10,7 +10,7 @@ public record Credentials(string? Email, string? Password);
 
 public record AccountResponse(string Email);
 
-public static class AccountEndpoints
+public static partial class AccountEndpoints
 {
     private const int MaximumEmailLength = 254;
 
@@ -76,7 +76,13 @@ public static class AccountEndpoints
     }
 
     internal static bool IsEmail(string email) =>
-        email.Length <= MaximumEmailLength && new EmailAddressAttribute().IsValid(email);
+        email.Length <= MaximumEmailLength && PlainAddress().IsMatch(email);
+
+    // The HTML standard's rule for email fields, so the API and browsers agree. It leaves out forms such as
+    // "Ana <ana@example.com>", which would give one inbox several accounts.
+    [GeneratedRegex(
+        @"\A[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\z")]
+    private static partial Regex PlainAddress();
 
     internal static ValidationProblem Invalid(string field, params string[] messages) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = messages });
