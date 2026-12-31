@@ -18,6 +18,7 @@ const defaultReplies: Record<string, Reply> = {
   'POST /api/account/sign-out': { status: 204 },
   'POST /api/account/forgot-password': { status: 204 },
   'POST /api/account/reset-password': { status: 204 },
+  'POST /api/account/delete': { status: 204 },
 }
 
 const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {

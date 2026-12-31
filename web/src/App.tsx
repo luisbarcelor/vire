@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { type Account, getAccount, isSignUpOpen, signOut } from './account/account'
+import DeleteAccount from './account/DeleteAccount'
+import { ScreenHeading } from './account/fields'
 import FinishSignUp from './account/FinishSignUp'
 import ForgotPassword from './account/ForgotPassword'
 import { clearPendingEmail } from './account/pendingSignUp'
@@ -88,6 +90,7 @@ function HeaderLink({ page }: { page: string }) {
     '#finish-sign-up': '#',
     '#forgot-password': '#sign-in',
     '#reset-password': '#',
+    '#delete-account': '#',
   }
 
   if (!(page in backTo)) {
@@ -105,6 +108,9 @@ function HeaderLink({ page }: { page: string }) {
   )
 }
 
+/** While signed out, the last one asks to sign in first. */
+const formPages = ['#sign-in', '#sign-up', '#forgot-password', '#delete-account']
+
 type ScreenProps = {
   session: Session
   hash: string
@@ -119,6 +125,12 @@ function Screen({ session, hash, setSession, reload }: ScreenProps) {
     // Leaves the form, and "back" must not return to a used link.
     window.location.replace('#')
     setSession({ status: 'signed-in', account })
+  }
+
+  function handleDeleted() {
+    // "Back" must not return to the form of an account that no longer exists.
+    window.location.replace('#account-deleted')
+    reload()
   }
 
   // Emailed links come before looking at the session, because they must also work while signed in.
@@ -154,12 +166,35 @@ function Screen({ session, hash, setSession, reload }: ScreenProps) {
   if (session.status === 'signed-in') {
     return (
       <main className="narrow">
-        <Home account={session.account} onSignedOut={reload} />
+        {page === '#delete-account' ? (
+          <div className="card">
+            <DeleteAccount account={session.account} onDeleted={handleDeleted} onSessionEnded={reload} />
+          </div>
+        ) : (
+          <Home account={session.account} onSignedOut={reload} />
+        )}
       </main>
     )
   }
 
-  if (page !== '#sign-in' && page !== '#sign-up' && page !== '#forgot-password') {
+  if (page === '#account-deleted') {
+    return (
+      <main className="narrow">
+        <div className="card">
+          <ScreenHeading>Your account is deleted</ScreenHeading>
+          <p>
+            Your account and all its data are gone, and you're signed out on every device. We're sending you an email to
+            confirm it.
+          </p>
+          <a href="#" className="button">
+            Go to the home page
+          </a>
+        </div>
+      </main>
+    )
+  }
+
+  if (!formPages.includes(page)) {
     return <Landing signUpClosed={session.status === 'signed-out' && !session.signUpOpen} />
   }
 
@@ -218,6 +253,11 @@ function Home({ account, onSignedOut }: { account: Account; onSignedOut: () => v
           You're still signed in. Check your connection and try again.
         </p>
       )}
+      <p>
+        <a href="#delete-account" className="link">
+          Delete my account
+        </a>
+      </p>
     </div>
   )
 }
