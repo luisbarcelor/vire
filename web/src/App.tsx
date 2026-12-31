@@ -1,8 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { type Account, getAccount, isSignUpOpen, signOut } from './account/account'
-import AccountForm from './account/AccountForm'
+import FinishSignUp from './account/FinishSignUp'
 import ForgotPassword from './account/ForgotPassword'
+import { clearPendingEmail } from './account/pendingSignUp'
 import ResetPassword from './account/ResetPassword'
+import SignIn from './account/SignIn'
+import SignUp from './account/SignUp'
 import Landing from './Landing'
 
 type Session =
@@ -36,13 +39,20 @@ function App() {
     let ignore = false
     void loadSession().then((loaded) => {
       if (!ignore) {
-        setSession(loaded)
+        // An emailed link can create an account and sign in before a slow first check ends.
+        setSession((current) => (current.status === 'loading' ? loaded : current))
       }
     })
     return () => {
       ignore = true
     }
   }, [])
+
+  useEffect(() => {
+    if (session.status === 'signed-in') {
+      clearPendingEmail()
+    }
+  }, [session.status])
 
   async function reload() {
     setSession({ status: 'loading' })
@@ -72,9 +82,15 @@ function App() {
 }
 
 function HeaderLink({ page }: { page: string }) {
-  const isAccountPage = ['#sign-in', '#forgot-password', '#reset-password'].includes(page)
+  const backTo: Record<string, string> = {
+    '#sign-in': '#',
+    '#sign-up': '#sign-in',
+    '#finish-sign-up': '#',
+    '#forgot-password': '#sign-in',
+    '#reset-password': '#',
+  }
 
-  if (!isAccountPage) {
+  if (!(page in backTo)) {
     return (
       <a href="#sign-in" className="button">
         Sign in
@@ -83,7 +99,7 @@ function HeaderLink({ page }: { page: string }) {
   }
 
   return (
-    <a href={page === '#forgot-password' ? '#sign-in' : '#'} className="button">
+    <a href={backTo[page]} className="button">
       Back
     </a>
   )
@@ -99,7 +115,23 @@ type ScreenProps = {
 function Screen({ session, hash, setSession, reload }: ScreenProps) {
   const [page, values = ''] = hash.split('?')
 
-  // Before looking at the session, because an emailed link must also work while signed in.
+  function handleCreated(account: Account) {
+    // Leaves the form, and "back" must not return to a used link.
+    window.location.replace('#')
+    setSession({ status: 'signed-in', account })
+  }
+
+  // Emailed links come before looking at the session, because they must also work while signed in.
+  if (page === '#finish-sign-up') {
+    return (
+      <main className="narrow">
+        <div className="card">
+          <FinishSignUp key={hash} linkValues={values} onCreated={handleCreated} />
+        </div>
+      </main>
+    )
+  }
+
   if (page === '#reset-password') {
     return (
       <main className="narrow">
@@ -127,7 +159,7 @@ function Screen({ session, hash, setSession, reload }: ScreenProps) {
     )
   }
 
-  if (page !== '#sign-in' && page !== '#forgot-password') {
+  if (page !== '#sign-in' && page !== '#sign-up' && page !== '#forgot-password') {
     return <Landing signUpClosed={session.status === 'signed-out' && !session.signUpOpen} />
   }
 
@@ -143,9 +175,11 @@ function Screen({ session, hash, setSession, reload }: ScreenProps) {
       ) : (
         <div className="card">
           {page === '#forgot-password' ? (
-            <ForgotPassword />
+            <ForgotPassword key={hash} startingEmail={new URLSearchParams(values).get('email') ?? ''} />
+          ) : page === '#sign-up' && session.signUpOpen ? (
+            <SignUp />
           ) : (
-            <AccountForm
+            <SignIn
               signUpOpen={session.signUpOpen}
               onSignedIn={(account) => setSession({ status: 'signed-in', account })}
             />
