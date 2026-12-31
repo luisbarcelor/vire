@@ -23,4 +23,6 @@ public class EmailOptions
 
     /// <summary>Where the links in emails lead. A setting, because a request can claim any address.</summary>
     public Uri? SiteUrl { get; set; }
+
+    public EmailLimits Limits { get; set; } = new();
 }
