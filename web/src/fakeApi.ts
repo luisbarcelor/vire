@@ -12,7 +12,8 @@ export const replies: Record<string, Reply> = {}
 const defaultReplies: Record<string, Reply> = {
   'GET /api/account': { status: 401 },
   'GET /api/account/sign-up': { body: { open: true } },
-  'POST /api/account/sign-up': { body: account },
+  'POST /api/account/sign-up': { status: 204 },
+  'POST /api/account/finish-sign-up': { body: account },
   'POST /api/account/sign-in': { body: account },
   'POST /api/account/sign-out': { status: 204 },
   'POST /api/account/forgot-password': { status: 204 },
@@ -35,7 +36,9 @@ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
 
 /** The bodies sent to an address, in order. */
 export const sentTo = (url: string): unknown[] =>
-  fetchMock.mock.calls.filter(([called]) => called === url).map(([, init]) => JSON.parse(init!.body as string))
+  fetchMock.mock.calls
+    .filter(([called, init]) => called === url && init?.body)
+    .map(([, init]) => JSON.parse(init!.body as string))
 
 export function fakeApi() {
   beforeEach(() => {
@@ -46,6 +49,7 @@ export function fakeApi() {
 
   afterEach(() => {
     cleanup()
+    sessionStorage.clear()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })

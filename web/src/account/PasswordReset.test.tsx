@@ -43,6 +43,15 @@ test('asks for a link from the sign-in screen', async () => {
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
 })
 
+test('leads people who never finished signing up to a sign-up link', async () => {
+  open('#forgot-password')
+  await userEvent.type(await screen.findByLabelText('Email'), account.email)
+  await userEvent.click(screen.getByRole('button', { name: 'Send link' }))
+  await userEvent.click(await screen.findByRole('link', { name: 'Ask for a new sign-up link' }))
+
+  expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeTruthy()
+})
+
 test('shows a rejected email next to its field', async () => {
   replies[`POST ${forgot}`] = { status: 400, body: { errors: { email: ['Enter a valid email address.'] } } }
   open('#forgot-password')

@@ -16,8 +16,11 @@ export async function getAccount(): Promise<Account | null> {
 
 export const isSignUpOpen = async () => (await api<{ open: boolean }>('/account/sign-up')).open
 
-export const signUp = (email: string, password: string) =>
-  api<Account>('/account/sign-up', 'POST', { email, password })
+/** Asks for the email with the link that finishes the sign-up. */
+export const signUp = (email: string) => api<void>('/account/sign-up', 'POST', { email })
+
+export const finishSignUp = (email: string, token: string, password: string) =>
+  api<Account>('/account/finish-sign-up', 'POST', { email, token, password })
 
 export const signIn = (email: string, password: string) =>
   api<Account>('/account/sign-in', 'POST', { email, password })

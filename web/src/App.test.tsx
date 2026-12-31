@@ -77,16 +77,6 @@ test('signs in, then signs out', async () => {
   expect(screen.queryByText(account.email)).toBeNull()
 })
 
-test('creates an account', async () => {
-  render(<App />)
-  await userEvent.click(await screen.findByRole('button', { name: 'Create an account' }))
-
-  expect(screen.getByText(/At least 15 characters/)).toBeTruthy()
-  await fillAndSubmit('Create account')
-
-  expect(await screen.findByText(account.email)).toBeTruthy()
-})
-
 test('stays signed in after a reload', async () => {
   replies['GET /api/account'] = { body: account }
   render(<App />)
@@ -103,18 +93,19 @@ test('shows a sign-in error and keeps what was typed', async () => {
   expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe(account.email)
 })
 
-test('shows a field error next to its field', async () => {
-  replies['POST /api/account/sign-up'] = {
-    status: 400,
-    body: { errors: { email: ['An account with this email already exists.'] } },
-  }
+test('helps to confirm the email of an older account', async () => {
+  const email = 'ana+vire@example.com'
+  replies['POST /api/account/sign-in'] = { status: 403, body: { detail: 'Confirm your email address first.' } }
   render(<App />)
-  await userEvent.click(await screen.findByRole('button', { name: 'Create an account' }))
-  await fillAndSubmit('Create account')
+  await userEvent.type(await screen.findByLabelText('Email'), email)
+  await userEvent.type(screen.getByLabelText('Password'), password)
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  expect(await screen.findByText('Confirm your email address first.')).toBeTruthy()
 
-  expect(await screen.findByText('An account with this email already exists.')).toBeTruthy()
-  expect(screen.getByLabelText('Email').getAttribute('aria-invalid')).toBe('true')
-  expect(screen.getByLabelText('Password').getAttribute('aria-invalid')).toBe('false')
+  await userEvent.click(screen.getByRole('link', { name: 'Forgot your password?' }))
+
+  expect(await screen.findByRole('heading', { name: 'Forgot your password?' })).toBeTruthy()
+  expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe(email)
 })
 
 test('explains too many attempts', async () => {
@@ -130,7 +121,7 @@ test('hides sign-up while it is closed', async () => {
   render(<App />)
 
   expect(await screen.findByText('Sign-up is closed for now.')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Create an account' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull()
 })
 
 test('offers to try again when the API is down', async () => {

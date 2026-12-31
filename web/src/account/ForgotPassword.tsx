@@ -26,7 +26,10 @@ function ForgotPassword({ startingEmail = '', hasDeadLink = false }: Props) {
           password. The link works once, for one hour.
         </p>
         <p className="muted">
-          Nothing after a few minutes? Look in your junk folder, or ask again. We send up to three links an hour.
+          Nothing after a few minutes? Look in your junk folder, or ask again. We only send a few links an hour.
+        </p>
+        <p className="muted">
+          Never finished signing up? <a href="#sign-up">Ask for a new sign-up link</a> instead.
         </p>
         <button type="button" onClick={() => setIsSent(false)}>
           Ask again
