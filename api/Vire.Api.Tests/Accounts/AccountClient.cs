@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Vire.Api.Accounts;
+using Vire.Api.Data;
 
 namespace Vire.Api.Tests.Accounts;
 
@@ -14,8 +17,11 @@ public sealed class AccountClient(HttpClient http)
 
     public static string NewEmail() => $"{Guid.NewGuid():N}@example.com";
 
-    public Task<HttpResponseMessage> SignUp(string? email, string? password = Password) =>
-        http.PostAsJsonAsync("/api/account/sign-up", new Credentials(email, password), Cancel);
+    public Task<HttpResponseMessage> SignUp(string? email) =>
+        http.PostAsJsonAsync("/api/account/sign-up", new SignUpRequest(email), Cancel);
+
+    public Task<HttpResponseMessage> FinishSignUp(string? email, string? token, string? password = Password) =>
+        http.PostAsJsonAsync("/api/account/finish-sign-up", new NewAccount(email, token, password), Cancel);
 
     public Task<HttpResponseMessage> SignIn(string email, string password = Password) =>
         http.PostAsJsonAsync("/api/account/sign-in", new Credentials(email, password), Cancel);
@@ -52,13 +58,27 @@ public static class AccountClientExtensions
 {
     public static AccountClient NewClient(this WebApplicationFactory<Program> app) => new(app.CreateClient());
 
-    /// <summary>Creates an account and returns its email with the client that is signed in to it.</summary>
+    /// <summary>The token that the sign-up email would contain.</summary>
+    public static string NewSignUpToken(this WebApplicationFactory<Program> app, string email) =>
+        app.Services.GetRequiredService<SignUpTokens>().Create(email);
+
+    /// <summary>Creates an account and returns its email with the client that is signed in to it. No email is sent.</summary>
     public static async Task<(AccountClient Client, string Email)> NewAccount(this WebApplicationFactory<Program> app)
     {
         var client = app.NewClient();
         var email = AccountClient.NewEmail();
-        (await client.SignUp(email)).EnsureSuccessStatusCode();
+        (await client.FinishSignUp(email, app.NewSignUpToken(email))).EnsureSuccessStatusCode();
 
         return (client, email);
+    }
+
+    /// <summary>Creates an account like the ones from before sign-up checked the email address.</summary>
+    public static async Task AddUnconfirmedAccount(this WebApplicationFactory<Program> app, string email)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var user = new AppUser { Id = Guid.CreateVersion7(), UserName = email, Email = email };
+
+        Assert.True((await users.CreateAsync(user, AccountClient.Password)).Succeeded);
     }
 }

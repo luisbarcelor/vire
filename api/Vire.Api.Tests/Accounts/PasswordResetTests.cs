@@ -1,10 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Vire.Api.Accounts;
 using Vire.Api.Emails;
@@ -12,7 +10,7 @@ using Vire.Api.Tests.Emails;
 
 namespace Vire.Api.Tests.Accounts;
 
-public sealed partial class PasswordResetTests(ApiFixture api) : IDisposable
+public sealed class PasswordResetTests(ApiFixture api) : IDisposable
 {
     private const string NewPassword = "another staple entirely";
 
@@ -34,6 +32,21 @@ public sealed partial class PasswordResetTests(ApiFixture api) : IDisposable
         Assert.False(response.Headers.Contains("Set-Cookie"));
         Assert.Equal(HttpStatusCode.OK, (await api.NewClient().SignIn(email, NewPassword)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.NewClient().SignIn(email)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Confirms_the_email_of_an_older_account()
+    {
+        var email = AccountClient.NewEmail();
+        await api.AddUnconfirmedAccount(email);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.NewClient().SignIn(email)).StatusCode);
+        var link = await RequestLink(email);
+
+        await api.NewClient().ResetPassword(email, "not-a-token", NewPassword);
+        Assert.Equal(HttpStatusCode.Forbidden, (await api.NewClient().SignIn(email)).StatusCode);
+
+        await api.NewClient().ResetPassword(email, link.Token, NewPassword);
+        Assert.Equal(HttpStatusCode.OK, (await api.NewClient().SignIn(email, NewPassword)).StatusCode);
     }
 
     [Fact]
@@ -96,7 +109,7 @@ public sealed partial class PasswordResetTests(ApiFixture api) : IDisposable
         var (_, email) = await api.NewAccount();
         await api.NewClient().ForgotPassword(email);
         await api.NewClient().ForgotPassword(email);
-        var links = (await inbox.WaitForAsync(email, 2)).Select(Read).ToArray();
+        var links = (await inbox.WaitForAsync(email, 2)).Select(EmailedLink.In).ToArray();
 
         await api.NewClient().ResetPassword(email, links[0].Token, NewPassword);
         var again = await api.NewClient().ResetPassword(email, links[0].Token, AccountClient.Password);
@@ -131,7 +144,7 @@ public sealed partial class PasswordResetTests(ApiFixture api) : IDisposable
                 options.TokenLifespan = TimeSpan.FromMinutes(-1))));
         var (_, email) = await app.NewAccount();
         await app.NewClient().ForgotPassword(email);
-        var link = Read(await inbox.SingleAsync(email));
+        var link = EmailedLink.In(await inbox.SingleAsync(email));
 
         var expired = await app.NewClient().ResetPassword(email, link.Token, NewPassword);
         var inTime = await api.NewClient().ResetPassword(email, link.Token, NewPassword);
@@ -267,32 +280,19 @@ public sealed partial class PasswordResetTests(ApiFixture api) : IDisposable
         Assert.Equal(HttpStatusCode.NoContent, (await client.Send(request)).StatusCode);
 
         var received = await inbox.SingleAsync(email);
-        Assert.StartsWith($"{ApiFixture.SiteUrl}/#reset-password?", Address().Match(received.Text).Value);
+        Assert.Equal($"{ApiFixture.SiteUrl}/#reset-password", EmailedLink.In(received).Page);
         Assert.DoesNotContain("attacker", received.Html + received.Text);
     }
 
-    private async Task<ResetLink> RequestLink(string email)
+    private async Task<EmailedLink> RequestLink(string email)
     {
         (await api.NewClient().ForgotPassword(email)).EnsureSuccessStatusCode();
 
-        return Read(await inbox.SingleAsync(email));
-    }
-
-    private static ResetLink Read(ReceivedEmail email)
-    {
-        var page = new Uri(Address().Match(email.Text).Value).Fragment;
-        var values = QueryHelpers.ParseQuery(page[page.IndexOf('?')..]);
-
-        return new ResetLink(values["email"].ToString(), values["token"].ToString());
+        return EmailedLink.In(await inbox.SingleAsync(email));
     }
 
     private static async Task<string?> Detail(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<Problem>(Cancel))!.Detail;
-
-    [GeneratedRegex(@"https://\S+")]
-    private static partial Regex Address();
-
-    private sealed record ResetLink(string Email, string Token);
 
     private sealed record Problem(string Detail);
 

@@ -52,6 +52,7 @@ public class SessionTests(ApiFixture api)
 
     [Theory]
     [InlineData("/api/account/sign-up")]
+    [InlineData("/api/account/finish-sign-up")]
     [InlineData("/api/account/sign-in")]
     [InlineData("/api/account/sign-out")]
     [InlineData("/api/account/forgot-password")]
@@ -75,8 +76,9 @@ public class SessionTests(ApiFixture api)
     public async Task Cookie_is_protected_in_production()
     {
         await using var app = api.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
+        var email = AccountClient.NewEmail();
 
-        var response = await app.NewClient().SignUp(AccountClient.NewEmail());
+        var response = await app.NewClient().FinishSignUp(email, app.NewSignUpToken(email));
         var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
 
         Assert.StartsWith("__Host-vire=", cookie);

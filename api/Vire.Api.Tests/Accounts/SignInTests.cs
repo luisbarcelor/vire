@@ -46,6 +46,24 @@ public class SignInTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Asks_only_the_owner_to_confirm_the_email()
+    {
+        var email = AccountClient.NewEmail();
+        await api.AddUnconfirmedAccount(email);
+        var client = api.NewClient();
+
+        var wrongPassword = await client.SignIn(email, WrongPassword);
+        var unknownEmail = await client.SignIn(AccountClient.NewEmail());
+        var owner = await client.SignIn(email);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, wrongPassword.StatusCode);
+        Assert.Equal(await Detail(unknownEmail), await Detail(wrongPassword));
+        Assert.Equal(HttpStatusCode.Forbidden, owner.StatusCode);
+        Assert.Contains("Confirm your email", await Detail(owner));
+        Assert.Null(await client.CurrentEmail());
+    }
+
+    [Fact]
     public async Task Rejects_long_password()
     {
         var password = string.Concat(Enumerable.Repeat("correct horse ", 10));

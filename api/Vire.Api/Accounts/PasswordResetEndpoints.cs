@@ -17,7 +17,7 @@ public static class PasswordResetEndpoints
     }
 
     private static Results<NoContent, ValidationProblem> ForgotPassword(
-        ForgottenPassword request, PasswordResetEmails emails)
+        ForgottenPassword request, AccountEmails emails)
     {
         var email = request.Email?.Trim() ?? "";
 
@@ -26,7 +26,7 @@ public static class PasswordResetEndpoints
             return AccountEndpoints.Invalid("email", "Enter a valid email address.");
         }
 
-        emails.Request(email);
+        emails.RequestPasswordReset(email);
 
         return TypedResults.NoContent();
     }
@@ -52,6 +52,8 @@ public static class PasswordResetEndpoints
         // Saved together with the new password, which would otherwise be refused while the account is locked.
         user.LockoutEnd = null;
         user.AccessFailedCount = 0;
+        // The link reached the inbox. Accounts from before sign-up asked for that are confirmed this way.
+        user.EmailConfirmed = true;
 
         var result = await users.ResetPasswordAsync(user, request.Token ?? "", password);
 
