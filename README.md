@@ -4,7 +4,7 @@
 
 Vire is a personal finance app for people and families, designed for your phone first.
 
-> **Status:** early development. You can create an account with a confirmed email, sign in, sign out and reset a forgotten password. The money features are not built yet, and there is no public demo.
+> **Status:** early development. You can create an account with a confirmed email, sign in, sign out, reset a forgotten password and delete your account. The money features are not built yet, and there is no public demo.
 
 ## What's coming first
 

@@ -301,6 +301,10 @@ h1:focus-visible {
   font-weight: 600;
 }
 
+.primary.danger {
+  background: var(--error);
+}
+
 .link {
   padding: 0.5rem 0.25rem;
   border: 0;
