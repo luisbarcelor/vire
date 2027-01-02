@@ -57,6 +57,7 @@ public class SessionTests(ApiFixture api)
     [InlineData("/api/account/sign-out")]
     [InlineData("/api/account/forgot-password")]
     [InlineData("/api/account/reset-password")]
+    [InlineData("/api/account/delete")]
     public async Task Ignores_cross_site_requests(string path)
     {
         var (client, email) = await api.NewAccount();

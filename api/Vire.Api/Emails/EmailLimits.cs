@@ -10,8 +10,8 @@ public class EmailLimits
     public int SignUpEmailsPerDay { get; set; } = 50;
 
     /// <summary>
-    /// Counted separately for sign-up and password reset. It saves emails on Resend's free plan, but it also keeps
-    /// people's inboxes from being flooded, so some limit must stay.
+    /// Counted separately for sign-up, password reset and account deletion. It saves emails on Resend's free plan, but it
+    /// also keeps people's inboxes from being flooded, so some limit must stay.
     /// </summary>
     public int EmailsPerAddressPerHour { get; set; } = 3;
 }

@@ -8,8 +8,8 @@ using Vire.Api.Emails;
 namespace Vire.Api.Accounts;
 
 /// <summary>
-/// Sends the sign-up and password reset emails in the background. Looking for the account during the request would let
-/// the response time reveal which emails have one.
+/// Sends the emails about accounts in the background. For sign-up and password reset, looking for the account during the
+/// request would let the response time reveal which emails have one.
 /// </summary>
 public sealed class AccountEmails(
     IServiceScopeFactory scopes,
@@ -40,6 +40,7 @@ public sealed class AccountEmails(
     {
         SignUp,
         PasswordReset,
+        Deletion,
     }
 
     /// <summary>Returns straight away, whether or not the email has an account.</summary>
@@ -47,6 +48,9 @@ public sealed class AccountEmails(
 
     /// <summary>Returns straight away, whether or not the email has an account.</summary>
     public void RequestPasswordReset(string email) => Add(new Request(Kind.PasswordReset, email));
+
+    /// <summary>For an account that was just deleted.</summary>
+    public void ConfirmDeletion(string email) => Add(new Request(Kind.Deletion, email));
 
     private void Add(Request request)
     {
@@ -98,6 +102,12 @@ public sealed class AccountEmails(
             return;
         }
 
+        if (request.Kind == Kind.Deletion)
+        {
+            await sender.SendAsync(request.Email, Deleted(), cancellationToken);
+            return;
+        }
+
         using var daily = dailySignUpLimit.AttemptAcquire();
 
         if (!daily.IsAcquired)
@@ -140,6 +150,13 @@ public sealed class AccountEmails(
         {
             Link = new EmailLink("Choose a new password", Page("reset-password", user.Email!, token)),
         };
+
+    private static Email Deleted() =>
+        new(
+            "Your Vire account was deleted",
+            "Your account is deleted",
+            "Your Vire account and all its data have been deleted, and you're signed out on every device. This can't be undone.",
+            "If it wasn't you, someone else knows your password. Change it anywhere else you use it.");
 
     // Browsers don't send what follows the "#", so the token stays out of server logs.
     private Uri Page(string name, string email, string token) =>
